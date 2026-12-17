@@ -140,6 +140,19 @@ deletion.record_data # => { "email" => "...", "name" => "...", "account_id" => .
 
 The `users` row is gone. The audit row remains in `athar_deletions`.
 
+To check the trigger without keeping the deletion, use a disposable test record in a fresh test console. With the capture policy above, this should show only the selected keys. The rollback restores the record and removes the audit row.
+
+```ruby
+User.transaction do
+  User.where(id: user_id).delete_all
+  p Athar::Deletion.for_record(User, user_id).last.record_data.keys.sort
+  # => ["account_id", "email", "name"]
+  raise ActiveRecord::Rollback
+end
+```
+
+This also works after loading `db/schema.rb` into a fresh test database. Using `delete_all` skips Active Record callbacks, so the check exercises the database trigger directly.
+
 ## Usage
 
 ### Capture Per Model
